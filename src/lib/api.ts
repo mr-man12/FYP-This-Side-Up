@@ -1,4 +1,4 @@
-export const API_BASE_URL = "https://skimboard-shop-backend.onrender.com/api";
+export const API_BASE_URL = "/api";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1502680390469-be75c86b636f?w=600&auto=format&fit=crop&q=80";

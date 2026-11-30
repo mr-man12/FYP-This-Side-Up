@@ -22,12 +22,23 @@ function LoginPage() {
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
 
-    try {
-      const res = await login(email, password);
+        try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-      if (res?.error) {
-        setError(res.error);
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Invalid email or password.");
         return;
+      }
+
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
       }
 
       navigate({ to: "/products" });
@@ -36,6 +47,7 @@ function LoginPage() {
     } finally {
       setLoading(false);
     }
+
   };
 
 
