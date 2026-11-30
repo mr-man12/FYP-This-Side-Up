@@ -1,124 +1,101 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import {
-  MOCK_PRODUCTS,
-  CATEGORIES,
-  filterAndSortProducts,
-  ProductSort,
-} from "../lib/catalog";
+import { useMemo, useState } from "react";
+import { Search, Palette, ArrowRight } from "lucide-react";
+import { Page } from "../components/SiteLayout";
+import { ProductCard } from "../components/ProductCard";
+import { useStore } from "../lib/store";
+import { CATEGORIES, sortProducts, type ProductSort, type Category } from "../lib/catalog";
+
+type SearchParams = { category?: Category };
 
 export const Route = (createFileRoute as any)("/products/")({
-  component: ProductsIndexPage,
+  validateSearch: (search: Record<string, unknown>): SearchParams => ({
+    category: (search["category"] as Category) || undefined,
+  }),
+  component: ProductsPage,
 });
 
-function ProductsIndexPage() {
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<ProductSort>("featured");
+function ProductsPage() {
+  const { category } = Route.useSearch();
+  const { products } = useStore();
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<ProductSort>("featured");
 
-  const filtered = filterAndSortProducts(
-    MOCK_PRODUCTS,
-    selectedCategory,
-    searchQuery,
-    sortBy
-  );
+  const list = useMemo(() => {
+    const isAll = !category || category.toLowerCase() === "all";
+    const filtered = products.filter((p) => {
+      const matchesCategory =
+        isAll || (p.category && p.category.toLowerCase() === category.toLowerCase());
+      const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+    return sortProducts(filtered, sort);
+  }, [products, category, search, sort]);
+
+  const chipBase = "rounded-full border border-[#001f27]/20 px-4 py-2 text-sm font-semibold uppercase tracking-wider transition";
+  const chipActive = "border-[#001f27] bg-[#001f27] text-[#faf3e5]";
+  const chipInactive = "bg-transparent text-[#001f27] hover:bg-[#001f27]/5";
 
   return (
-    <main style={{ maxWidth: "1100px", margin: "2rem auto", padding: "0 1rem", fontFamily: "sans-serif" }}>
-      <header style={{ marginBottom: "2rem" }}>
-        <h1 style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>Product Catalogue</h1>
-        <p style={{ color: "#666" }}>Explore skimboards, apparel, and beach gear.</p>
-      </header>
+    <Page>
+      <h1 className="text-6xl md:text-8xl font-display">{category ?? "All products"}</h1>
 
-      {/* Search and Sort Controls */}
-      <section style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-        <input
-          type="text"
-          placeholder="Search products..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ flex: "1", minWidth: "220px", padding: "0.6rem", border: "1px solid #ccc", borderRadius: "4px" }}
-        />
-
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as ProductSort)}
-          style={{ padding: "0.6rem", border: "1px solid #ccc", borderRadius: "4px" }}
-        >
-          <option value="featured">Sort: Featured</option>
-          <option value="low">Price: Low to High</option>
-          <option value="high">Price: High to Low</option>
-          <option value="az">Name: A to Z</option>
-          <option value="za">Name: Z to A</option>
-        </select>
-      </section>
-
-      {/* Category Filter Pills */}
-      <nav style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "2rem" }}>
-        {["All", ...CATEGORIES].map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            style={{
-              padding: "0.4rem 0.8rem",
-              borderRadius: "20px",
-              border: "1px solid #333",
-              background: selectedCategory === cat ? "#000" : "#fff",
-              color: selectedCategory === cat ? "#fff" : "#000",
-              cursor: "pointer",
-            }}
-          >
-            {cat}
-          </button>
-        ))}
-      </nav>
-
-      {/* Product Grid */}
-      {filtered.length === 0 ? (
-        <p style={{ textAlign: "center", padding: "3rem", color: "#666" }}>
-          No products matched your search.
-        </p>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.5rem" }}>
-          {filtered.map((product) => (
-            <article
-              key={product.id}
-              style={{ border: "1px solid #ddd", borderRadius: "8px", overflow: "hidden", display: "flex", flexDirection: "column" }}
-            >
-              <img
-                src={product.image}
-                alt={product.name}
-                style={{ width: "100%", height: "200px", objectFit: "cover" }}
-              />
-              <div style={{ padding: "1rem", display: "flex", flexDirection: "column", flex: 1 }}>
-                <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "#888", marginBottom: "0.25rem" }}>
-                  {product.category}
-                </span>
-                <h2 style={{ fontSize: "1.1rem", margin: "0 0 0.5rem 0" }}>{product.name}</h2>
-                <p style={{ fontSize: "0.9rem", color: "#666", flex: 1, margin: "0 0 1rem 0" }}>
-                  {product.blurb}
-                </p>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontWeight: "bold", fontSize: "1.1rem" }}>${product.price}</span>
-                  <Link
-                    to={`/products/${product.id}` as any}
-                    style={{
-                      padding: "0.4rem 0.8rem",
-                      background: "#000",
-                      color: "#fff",
-                      textDecoration: "none",
-                      borderRadius: "4px",
-                      fontSize: "0.85rem",
-                    }}
-                  >
-                    View Details
-                  </Link>
-                </div>
-              </div>
-            </article>
+      <div className="mt-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap gap-2">
+          <Link to="/products" search={{}} className={`${chipBase} ${!category || category.toLowerCase() === "all" ? chipActive : chipInactive}`}>
+            All
+          </Link>
+          {CATEGORIES.filter((c) => c !== "All").map((c) => (
+            <Link key={c} to="/products" search={{ category: c }} className={`${chipBase} ${category?.toLowerCase() === c.toLowerCase() ? chipActive : chipInactive}`}>
+              {c}
+            </Link>
           ))}
         </div>
-      )}
-    </main>
+
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#607274]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search products"
+              className="h-10 w-full sm:w-48 rounded-md border border-[#dfd4be] bg-white pl-9 pr-3 text-sm text-[#001f27] outline-none"
+            />
+          </div>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as ProductSort)}
+            className="h-10 rounded-md border border-[#dfd4be] bg-white px-3 text-sm text-[#001f27] outline-none"
+          >
+            <option value="featured">Featured</option>
+            <option value="az">Name: A–Z</option>
+            <option value="za">Name: Z–A</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
+        <div className="group block cursor-pointer">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-[#001f27] p-6 text-[#faf3e5] flex flex-col justify-between">
+            <Palette className="h-10 w-10 text-[#f07b2a]" />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#f07b2a]">Made to order</p>
+              <h2 className="mt-1 font-display text-3xl">Custom Skimboard</h2>
+              <p className="mt-2 flex items-center gap-2 text-sm text-[#faf3e5]/80">
+                Create your design <ArrowRight className="h-4 w-4" />
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {list.map((product) => (
+          <ProductCard key={product.id} product={product} />
+        ))}
+      </div>
+
+      {list.length === 0 && <p className="mt-10 text-[#607274]">No products match your search.</p>}
+    </Page>
   );
 }

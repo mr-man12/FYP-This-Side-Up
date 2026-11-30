@@ -1,0 +1,37 @@
+:root {
+  --radius: 0.5rem;
+  --background: #faf3e5;
+  --foreground: #001f27;
+  --card: #fefaf1;
+  --card-foreground: #001f27;
+  --primary: #00677a;
+  --accent: #f4741e;
+  --field: #ffffff;
+  --field-foreground: #000000;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: "Montserrat", system-ui, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+h1, h2, .font-display {
+  font-family: "Oswald", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+h3, h4, h5, h6 {
+  font-family: "Montserrat", system-ui, sans-serif;
+  font-weight: 600;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),
+textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}

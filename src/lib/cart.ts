@@ -1,4 +1,3 @@
-// src/lib/cart.ts - Shopping cart logic skeleton
 export interface CartProduct {
   id: string;
   name: string;
@@ -14,12 +13,10 @@ export interface CartItem {
   quantity: number;
 }
 
-// Generate unique line key based on product ID and selected size
 export function getCartLineKey(productId: string, size: string = ""): string {
   return `${productId}-${size}`;
 }
 
-// Add an item to the cart (or increment quantity if already in cart)
 export function addItemToCart(
   cart: CartItem[],
   product: CartProduct,
@@ -51,12 +48,10 @@ export function addItemToCart(
   ];
 }
 
-// Remove an item by line key
 export function removeItemFromCart(cart: CartItem[], key: string): CartItem[] {
   return cart.filter((item) => item.key !== key);
 }
 
-// Update quantity (bounded between 1 and available stock)
 export function updateCartQuantity(
   cart: CartItem[],
   key: string,
@@ -73,12 +68,10 @@ export function updateCartQuantity(
   });
 }
 
-// Calculate cart subtotal
 export function calculateCartTotal(cart: CartItem[]): number {
   return cart.reduce((total, item) => total + item.product.price * item.quantity, 0);
 }
 
-// Calculate shipping fee (example: free shipping over $150, else $8)
 export function calculateShipping(subtotal: number): number {
   if (subtotal === 0 || subtotal >= 150) return 0;
   return 8;

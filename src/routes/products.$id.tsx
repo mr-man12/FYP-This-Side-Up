@@ -1,97 +1,137 @@
-import { createFileRoute, useParams, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { MOCK_PRODUCTS } from "../lib/catalog";
+import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { Page } from "../components/SiteLayout";
+import { useStore } from "../lib/store";
+import { formatSGD, type Product } from "../lib/catalog";
+import { fetchProductBySlug } from "../lib/api";
 
 export const Route = (createFileRoute as any)("/products/$id")({
   component: ProductDetailPage,
 });
 
 function ProductDetailPage() {
-  const params: any = useParams({ strict: false });
-  const productId = params?.id;
-  const product = MOCK_PRODUCTS.find((p) => p.id === productId);
-
-  const [selectedSize, setSelectedSize] = useState<string>(
-    product?.sizes ? product.sizes[0] : ""
-  );
+  const { id } = useParams({ strict: false }) as { id: string };
+  const { products, addToCart, user } = useStore();
+  const navigate = useNavigate();
+  const [product, setProduct] = useState<Product | null>(() => {
+    return products.find((p) => p.id === id) || null;
+  });
+  const [loading, setLoading] = useState(!product);
+  const [size, setSize] = useState<string>("");
+  const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
 
-  if (!product) {
+  useEffect(() => {
+    const existing = products.find((p) => p.id === id);
+    if (existing) {
+      setProduct(existing);
+      if (existing.sizes && existing.sizes.length > 0) {
+        setSize(existing.sizes[0]);
+      }
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    fetchProductBySlug(id)
+      .then((data) => {
+        setProduct(data);
+        if (data?.sizes && data.sizes.length > 0) {
+          setSize(data.sizes[0]);
+        }
+      })
+      .catch(() => setProduct(null))
+      .finally(() => setLoading(false));
+  }, [id, products]);
+
+  if (loading) {
     return (
-      <main style={{ maxWidth: "800px", margin: "3rem auto", textAlign: "center", fontFamily: "sans-serif" }}>
-        <h1>Product Not Found</h1>
-        <p>The product you are looking for does not exist.</p>
-        <Link to={"/products" as any} style={{ color: "blue" }}>
-          &larr; Back to all products
-        </Link>
-      </main>
+      <Page>
+        <p className="py-20 text-center text-sm uppercase tracking-widest text-muted-foreground">
+          Loading product from database...
+        </p>
+      </Page>
     );
   }
 
-  const handleAddToCart = () => {
-    // Basic local cart simulation for evaluation demo
-    const existing = JSON.parse(localStorage.getItem("cart") || "[]");
-    existing.push({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      size: selectedSize || undefined,
-      quantity: 1,
-      image: product.image,
-    });
-    localStorage.setItem("cart", JSON.stringify(existing));
+  if (!product) {
+    return (
+      <Page>
+        <div className="py-20 text-center">
+          <h2 className="text-4xl font-bold">Product not found</h2>
+          <Link to="/products" className="mt-4 inline-block font-bold underline">
+            Return to shop
+          </Link>
+        </div>
+      </Page>
+    );
+  }
+
+  const isOutOfStock = (product.stock ?? 0) === 0;
+
+  const handleAdd = () => {
+    if (!user) {
+      navigate({ to: "/login" });
+      return;
+    }
+
+    if (isOutOfStock) return;
+
+    addToCart(product, size || undefined, qty);
     setAdded(true);
-    setTimeout(() => setAdded(false), 2500);
+    setTimeout(() => setAdded(false), 2000);
   };
 
   return (
-    <main style={{ maxWidth: "900px", margin: "2rem auto", padding: "0 1rem", fontFamily: "sans-serif" }}>
-      <nav style={{ marginBottom: "1.5rem" }}>
-        <Link to={"/products" as any} style={{ color: "#444", textDecoration: "none" }}>
-          &larr; Back to Catalogue
-        </Link>
-      </nav>
+    <Page>
+      <Link
+        to="/products"
+        className="mb-8 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" /> Back
+      </Link>
 
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "2.5rem" }}>
-        <div>
+      <div className="grid gap-12 lg:grid-cols-2 items-start">
+        <div className="overflow-hidden rounded-2xl bg-white border border-[#e5dec9]">
           <img
             src={product.image}
             alt={product.name}
-            style={{ width: "100%", borderRadius: "8px", objectFit: "cover" }}
+            className="aspect-square w-full object-cover"
           />
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          <span style={{ fontSize: "0.85rem", textTransform: "uppercase", color: "#888" }}>
+        <div className="flex flex-col justify-start">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#f07b2a]">
             {product.category}
-          </span>
-          <h1 style={{ fontSize: "2rem", margin: 0 }}>{product.name}</h1>
-          <p style={{ fontSize: "1.5rem", fontWeight: "bold", margin: 0 }}>${product.price}</p>
-          <p style={{ color: "#555", lineHeight: "1.6" }}>{product.blurb}</p>
+          </p>
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight lg:text-5xl">
+            {product.name}
+          </h1>
+          <p className="mt-4 text-3xl font-black text-[#001f27]">
+            {formatSGD(product.price)}
+          </p>
 
-          <p style={{ fontSize: "0.9rem", color: product.stock > 5 ? "green" : "orange" }}>
-            {product.stock > 0 ? `In Stock (${product.stock} available)` : "Out of stock"}
+          <p className="mt-6 text-base leading-relaxed text-muted-foreground">
+            {product.blurb || "No description provided."}
           </p>
 
           {product.sizes && product.sizes.length > 0 && (
-            <div>
-              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "bold" }}>
-                Select Size:
+            <div className="mt-8">
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Select Size
               </label>
-              <div style={{ display: "flex", gap: "0.5rem" }}>
+              <div className="mt-3 flex flex-wrap gap-2">
                 {product.sizes.map((s) => (
                   <button
                     key={s}
                     type="button"
-                    onClick={() => setSelectedSize(s)}
-                    style={{
-                      padding: "0.4rem 0.8rem",
-                      border: "1px solid #333",
-                      borderRadius: "4px",
-                      background: selectedSize === s ? "#000" : "#fff",
-                      color: selectedSize === s ? "#fff" : "#000",
-                      cursor: "pointer",
-                    }}
+                    onClick={() => setSize(s)}
+                    className={`rounded-lg border px-4 py-2 text-sm font-bold transition-all ${
+                      size === s
+                        ? "border-[#001f27] bg-[#001f27] text-white"
+                        : "border-[#e5dec9] bg-white text-[#001f27] hover:border-[#001f27]"
+                    }`}
                   >
                     {s}
                   </button>
@@ -100,31 +140,48 @@ function ProductDetailPage() {
             </div>
           )}
 
-          <div style={{ marginTop: "1rem" }}>
+          <div className="mt-8 flex items-center gap-3">
+            <div className="flex h-12 items-center rounded-md border border-[#dfd4be] bg-white">
+              <button
+                type="button"
+                onClick={() => setQty(Math.max(1, qty - 1))}
+                className="px-3 py-3 text-[#001f27]/70 hover:text-[#001f27]"
+                disabled={isOutOfStock}
+                aria-label="Decrease quantity"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="w-8 text-center font-semibold text-[#001f27]">{qty}</span>
+              <button
+                type="button"
+                onClick={() => setQty(Math.min(product.stock ?? 99, qty + 1))}
+                className="px-3 py-3 text-[#001f27]/70 hover:text-[#001f27]"
+                disabled={isOutOfStock || qty >= (product.stock ?? 99)}
+                aria-label="Increase quantity"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={handleAddToCart}
-              style={{
-                width: "100%",
-                padding: "0.8rem",
-                background: "#000",
-                color: "#fff",
-                border: "none",
-                borderRadius: "4px",
-                fontSize: "1rem",
-                cursor: "pointer",
-              }}
+              onClick={handleAdd}
+              disabled={isOutOfStock}
+              className={`flex-1 h-12 rounded-md font-display text-sm font-semibold uppercase tracking-wider transition-colors ${
+                isOutOfStock
+                  ? "cursor-not-allowed bg-black/10 text-[#001f27]/40"
+                  : "bg-[#f07b2a] text-[#001f27] hover:brightness-105"
+              }`}
             >
-              Add to Cart
+              {isOutOfStock ? "Sold out" : added ? "Added to cart" : "Add to cart"}
             </button>
-            {added && (
-              <p style={{ color: "green", fontSize: "0.9rem", marginTop: "0.5rem", textAlign: "center" }}>
-                Added to cart!
-              </p>
-            )}
           </div>
+
+          <p className="mt-3 text-sm text-[#607274]">
+            {(product.stock ?? 0) > 0 ? `${product.stock} in stock` : "Restocking soon"}
+          </p>
         </div>
-      </section>
-    </main>
+      </div>
+    </Page>
   );
 }
