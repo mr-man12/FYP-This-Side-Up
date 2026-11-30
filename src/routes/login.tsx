@@ -22,7 +22,7 @@ function LoginPage() {
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
 
-        try {
+    try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -39,6 +39,21 @@ function LoginPage() {
       if (data.token) {
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
+
+        if (typeof login === "function") {
+          try {
+            await (login as any)(email, password);
+          } catch {
+            // fallback if store login already expects user object
+            try {
+              (login as any)(data.user);
+            } catch {
+              // ignore
+            }
+          }
+        }
+
+        window.dispatchEvent(new Event("storage"));
       }
 
       navigate({ to: "/products" });
@@ -47,9 +62,7 @@ function LoginPage() {
     } finally {
       setLoading(false);
     }
-
   };
-
 
   return (
     <Page>

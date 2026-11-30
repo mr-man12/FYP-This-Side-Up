@@ -29,7 +29,7 @@ export function normalizeProduct(raw: any) {
 }
 
 export async function fetchProducts(category?: string, search?: string) {
-  const url = new URL(`${API_BASE_URL}/products`);
+  const url = new URL(`${API_BASE_URL}/products`, window.location.origin);
   if (category && category !== "All") {
     url.searchParams.set("category", category.toLowerCase());
   }
@@ -45,6 +45,7 @@ export async function fetchProducts(category?: string, search?: string) {
   const list = Array.isArray(data.items) ? data.items : [];
   return list.map(normalizeProduct);
 }
+
 
 export async function fetchProductBySlug(slugOrId: string) {
   const response = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(slugOrId)}`);
